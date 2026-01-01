@@ -15,6 +15,11 @@ class ContentViewModel {
     var statusMessage: String = "준비됨"
     var currentSong: Song?
     
+    // 정답 입력 및 결과 관련 State
+    var userInput: String = ""
+    var gameResult : String? = nil
+    var isRoundActive: Bool = false
+    
     private let musicService = MusicManager()
         
     /// 앱 시작 시 권한 요청
@@ -29,6 +34,9 @@ class ContentViewModel {
         
         // 1. 상태 초기화
         self.currentSong = nil
+        self.userInput = ""
+        self.gameResult = nil
+        self.isRoundActive = false
         self.statusMessage = "문제 출제 중..."
         
         do {
@@ -53,6 +61,7 @@ class ContentViewModel {
             // 5. 재생 종료 처리
             await MainActor.run {
                 self.isPlaying = false
+                self.isRoundActive = true
                 self.statusMessage = "⏹️ 정답은 무엇일까요?"
             }
             
@@ -61,5 +70,30 @@ class ContentViewModel {
             self.statusMessage = "오류 발생: 다시 시도해주세요."
             self.isPlaying = false
         }
+    }
+    
+    func submitAnswer() {
+        guard let song = currentSong, isRoundActive else { return }
+        
+        // 공백 제거 및 모든 문자 소문자 변환
+        let normalizedInput = userInput.replacingOccurrences(of: " ", with: "").lowercased()
+        let normalizedAnswer = song.title.replacingOccurrences(of: " ", with: "").lowercased()
+        
+        if normalizedInput == normalizedAnswer {
+            // socket 통신으로 정답일때에는 이 문구가 모두에게 보여줘야함
+            self.gameResult = "00님이 맞추셨습니다!"
+            self.statusMessage = "정답: \(song.title)"
+            self.isRoundActive = false
+        } else {
+            self.gameResult = "❌ 땡! 틀렸습니다."
+            self.userInput = ""
+        }
+    }
+    
+    // 포기하고 정답을 보고 싶을 때
+    func gievUp() {
+        guard let song = currentSong else { return }
+        self.gameResult = "정답: \(song.title)"
+        self.isRoundActive = false
     }
 }

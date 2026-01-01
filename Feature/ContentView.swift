@@ -12,14 +12,22 @@ struct ContentView: View {
     @State private var viewModel = ContentViewModel()
     
     var body: some View {
-        VStack(spacing: 30) {
+        VStack(spacing: 20) {
+            
             // 상태 아이콘
-            Image(systemName: viewModel.isPlaying ? "speaker.wave.3.fill" : "headphones")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 100, height: 100)
-                .foregroundStyle(viewModel.isPlaying ? .pink : .gray)
-                .symbolEffect(.bounce, value: viewModel.isPlaying)
+            ZStack {
+                Circle()
+                    .fill(viewModel.isPlaying ? Color.pink.opacity(0.2) : Color.gray.opacity(0.1))
+                    .frame(width: 150, height: 150)
+                
+                Image(systemName: viewModel.isPlaying ? "speaker.wave.3.fill" : "headphones")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 80, height: 80)
+                    .foregroundStyle(viewModel.isPlaying ? .pink : .gray)
+                    .symbolEffect(.bounce, value: viewModel.isPlaying)
+            }
+            .padding(.top, 40)
             
             // 상태 메시지
             Text(viewModel.statusMessage)
@@ -28,52 +36,75 @@ struct ContentView: View {
                 .padding()
                 .animation(.easeInOut, value: viewModel.statusMessage)
             
-            // (개발용) 정답 미리보기
-            if let song = viewModel.currentSong, !viewModel.isPlaying {
-                VStack(spacing: 5) {
-                    Text("정답 (테스트용):")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(song.title)
-                        .font(.title3)
-                        .bold()
-                    Text(song.artistName)
-                        .foregroundStyle(.secondary)
+            // 정답 입력란
+            if viewModel.isRoundActive {
+                HStack {
+                    TextField("정답을 입력하세요 (띄어쓰기 무관)", text: $viewModel.userInput)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled() // 자동수정 끄기
+                        .textInputAutocapitalization(.never) // 자동 대문자 끄기
+                        .onSubmit {
+                            viewModel.submitAnswer() // 엔터 키 누르면 제출
+                        }
                     
-                    if let artwork = song.artwork {
-                        ArtworkImage(artwork, width: 100)
+                    Button {
+                        viewModel.submitAnswer()
+                    } label: {
+                        Text("제출")
+                            .fontWeight(.bold)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(Color.blue)
+                            .foregroundColor(.white)
                             .cornerRadius(8)
-                            .padding(.top, 10)
                     }
                 }
-                .padding()
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(12)
+                .padding(.horizontal)
+                .transition(.scale.combined(with: .opacity))
+            }
+            
+            if let result = viewModel.gameResult {
+                Text(result)
+                    .font(.title3)
+                    .fontWeight(.bold)
+                    .foregroundStyle(result.contains("정답") ? .green : .red)
+                    .padding()
+                    .transition(.slide)
             }
             
             Spacer()
             
-            // 게임 시작 버튼
-            Button {
-                Task {
-                    await viewModel.startRound()
+            if !viewModel.isPlaying && !viewModel.isRoundActive {
+                Button {
+                    Task {
+                        await viewModel.startRound()
+                    }
+                } label: {
+                    HStack {
+                        Image(systemName: "play.fill")
+                        Text("새 문제 출제 (Play)")
+                    }
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.pink)
+                    .foregroundColor(.white)
+                    .cornerRadius(15)
                 }
-            } label: {
-                HStack {
-                    Image(systemName: "play.fill")
-                    Text(viewModel.isPlaying ? "재생 중..." : "노래 듣기")
+                .padding(.bottom, 20)
+            } else if viewModel.isRoundActive {
+                Button {
+                    viewModel.gievUp()
+                } label: {
+                    Text("모르겠어요 (다음 문제)")
+                        .foregroundStyle(.secondary)
                 }
-                .font(.title2)
-                .fontWeight(.bold)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(viewModel.isPlaying ? Color.gray : Color.pink)
-                .foregroundColor(.white)
-                .cornerRadius(15)
+                .padding(.bottom, 20)
             }
-            .disabled(viewModel.isPlaying)
         }
         .padding()
+        .animation(.default, value: viewModel.isRoundActive)
         .task {
             await viewModel.checkAuthorization()
         }
