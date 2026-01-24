@@ -9,11 +9,16 @@ import SwiftUI
 import MusicKit
 
 struct ContentView: View {
-    @State private var viewModel = ContentViewModel()
+    @State private var viewModel: ContentViewModel
+    
+    @FocusState private var isFocused: Bool 
+    
+    init(viewModel: ContentViewModel = ContentViewModel()) {
+        _viewModel = State(initialValue: viewModel)
+    }
     
     var body: some View {
         VStack(spacing: 20) {
-            
             // 상태 아이콘
             ZStack {
                 Circle()
@@ -36,6 +41,10 @@ struct ContentView: View {
                 .padding()
                 .animation(.easeInOut, value: viewModel.statusMessage)
             
+            Text(viewModel.playlistTitle)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            
             // 정답 입력란
             if viewModel.isRoundActive {
                 HStack {
@@ -43,14 +52,19 @@ struct ContentView: View {
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled() // 자동수정 끄기
                         .textInputAutocapitalization(.never) // 자동 대문자 끄기
+                        .focused($isFocused)
                         .onSubmit {
                             viewModel.submitAnswer() // 엔터 키 누르면 제출
+                            
+                            if viewModel.isRoundActive {
+                                isFocused = true
+                            }
                         }
                     
                     Button {
                         viewModel.submitAnswer()
                     } label: {
-                        Text("제출")
+                        Text("확인")
                             .fontWeight(.bold)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
@@ -61,6 +75,9 @@ struct ContentView: View {
                 }
                 .padding(.horizontal)
                 .transition(.scale.combined(with: .opacity))
+                .onAppear {
+                    isFocused = true
+                }
             }
             
             if let result = viewModel.gameResult {
@@ -68,8 +85,9 @@ struct ContentView: View {
                     .font(.title3)
                     .fontWeight(.bold)
                     .foregroundStyle(result.contains("정답") ? .green : .red)
-                    .padding()
+                    .padding(.top, 10)
                     .transition(.slide)
+                    
             }
             
             Spacer()

@@ -11,7 +11,7 @@ import SwiftUI
 struct CatchMusicApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            SelectView()
         }
     }
 }

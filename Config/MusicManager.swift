@@ -31,7 +31,7 @@ class MusicManager {
     }
     
     /// 3. 미리듣기 재생 (3초 후 자동 정지)
-    func playPreview(url: URL, duration: TimeInterval = 3.0) async {
+    func playPreview(url: URL, duration: TimeInterval = 5.0) async {
         let playerItem = AVPlayerItem(url: url)
         
         if self.audioPlayer == nil {

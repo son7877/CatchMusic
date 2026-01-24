@@ -14,13 +14,20 @@ class ContentViewModel {
     var isPlaying: Bool = false
     var statusMessage: String = "준비됨"
     var currentSong: Song?
+    let playlistTitle: String
     
     // 정답 입력 및 결과 관련 State
     var userInput: String = ""
     var gameResult : String? = nil
     var isRoundActive: Bool = false
     
-    private let musicService = MusicManager()
+    private let musicService = MusicManager.shared
+    private var playlistSongs: [Song]
+    
+    init(playlistTitle: String = "랜덤 차트", playlistSongs: [Song] = []) {
+        self.playlistTitle = playlistTitle
+        self.playlistSongs = playlistSongs
+    }
         
     /// 앱 시작 시 권한 요청
     func checkAuthorization() async {
@@ -41,7 +48,8 @@ class ContentViewModel {
         
         do {
             // 2. 노래 가져오기
-            guard let song = try await musicService.fetchRandomSong(),
+            let selectedSong = try await pickRandomSong()
+            guard let song = selectedSong,
                   let previewURL = song.previewAssets?.first?.url else {
                 self.statusMessage = "재생 가능한 곡을 찾지 못했습니다."
                 return
@@ -95,5 +103,13 @@ class ContentViewModel {
         guard let song = currentSong else { return }
         self.gameResult = "정답: \(song.title)"
         self.isRoundActive = false
+    }
+    
+    private func pickRandomSong() async throws -> Song? {
+        if !playlistSongs.isEmpty {
+            let playableSongs = playlistSongs.filter { $0.previewAssets?.first?.url != nil }
+            return playableSongs.randomElement()
+        }
+        return try await musicService.fetchRandomSong()
     }
 }
